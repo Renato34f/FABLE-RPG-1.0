@@ -1,0 +1,19 @@
+{
+  "name": "FableRPG - Aventura Interativa",
+  "short_name": "FableRPG",
+  "description": "RPG de texto interativo com Mestre de IA, combate e ilustrações.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0914",
+  "theme_color": "#120e20",
+  "icons": [
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
