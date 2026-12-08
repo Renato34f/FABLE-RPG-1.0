@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.onrender.fable_rpg_1_0.twa",
+    "sha256_cert_fingerprints": ["F6:F4:B3:A0:68:5C:5A:33:AD:B0:E6:FD:73:6F:CD:9F:FF:1A:38:FC:0E:D4:BA:76:48:29:6F:09:79:19:C8:4A"]
+  }
+}]

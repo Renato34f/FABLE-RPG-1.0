@@ -201,5 +201,10 @@ def manifest_rota():
 def sw_rota():
     return send_from_directory("static", "sw.js", mimetype="application/javascript")
 
+
+@app.route("/.well-known/assetlinks.json")
+def assetlinks():
+    return app.send_static_file("assetlinks.json")
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)
