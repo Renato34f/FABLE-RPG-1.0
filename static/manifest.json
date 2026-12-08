@@ -1,13 +1,21 @@
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
-  "display": "standalone",
-  "name": "fable-rpg-1-0.onrender",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "fable-rpg-1-0.onrender",
-  "start_url": "/",
-  "theme_color": "#ffffff",
+  "name": "Fable RPG",
+  "short_name": "Fable RPG",
   "description": "Aplicativo RPG chat com integração de IA personalizada",
-  "id": "Renato"
+  "id": "Renato",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
