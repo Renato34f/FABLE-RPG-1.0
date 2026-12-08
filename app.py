@@ -190,5 +190,16 @@ def tentar():
         return jsonify(t)
     return jsonify({"erro": "Nada"}), 400
 
+
+from flask import send_from_directory
+
+@app.route("/manifest.json")
+def manifest_rota():
+    return send_from_directory("static", "manifest.json", mimetype="application/manifest+json")
+
+@app.route("/sw.js")
+def sw_rota():
+    return send_from_directory("static", "sw.js", mimetype="application/javascript")
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)
