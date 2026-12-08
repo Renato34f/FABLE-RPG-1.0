@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link href="https://googleapis.com" rel="stylesheet">
+<title>FableRPG</title>
+<style>
+* { box-sizing: border-box; font-family: 'Crimson Text', Georgia, serif; }
+h1, h2, h3, button, .mode-btn, .tool-btn, .dice-badge { font-family: 'Cinzel', serif; letter-spacing: 0.6px; }
+body {
+  margin: 0; color: #f3e8ff; display: flex; flex-direction: column; height: 100vh;
+  background-color: #0b0914;
+  background-image: linear-gradient(180deg, rgba(10, 8, 18, 0.62) 0%, rgba(12, 9, 24, 0.86) 100%), url('/static/bg_rpg.jpg');
+  background-size: cover; background-position: center; background-attachment: fixed;
+}
+header {
+  padding: 12px 16px; background: rgba(18, 14, 32, 0.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid #b45309; display: flex; justify-content: space-between; align-items: center;
+  position: relative; z-index: 2;
+}
+header h1 { margin: 0; font-size: 1.15rem; color: #fbbf24; text-shadow: 0 0 10px rgba(251, 191, 36, 0.45); }
+#setup { padding: 16px; max-width: 600px; margin: auto; overflow-y: auto; width: 100%; position: relative; z-index: 2; }
+h2, h3 { color: #fde68a; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+textarea, input[type="text"], input:not([type]) {
+  width: 100%; background-color: #2b1a10;
+  background-image:
+    radial-gradient(circle at 12px 12px, #78716c 2px, #1c1917 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #78716c 2px, #1c1917 3.5px, transparent 4.5px),
+    radial-gradient(circle at 12px calc(100% - 12px), #78716c 2px, #1c1917 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #78716c 2px, #1c1917 3.5px, transparent 4.5px),
+    repeating-linear-gradient(-3deg, rgba(20, 11, 6, 0.35) 0px, rgba(20, 11, 6, 0.35) 2px, transparent 2px, transparent 7px),
+    linear-gradient(180deg, #3b2314 0%, #24140b 50%, #1c0f08 100%);
+  border: 2px solid #5c3a21; border-top-color: #855834;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0% calc(100% - 10px), 0% 10px);
+  box-shadow: inset 0 2px 6px rgba(255, 200, 140, 0.12), 0 5px 12px rgba(0, 0, 0, 0.75);
+  color: #fef3c7; padding: 13px 20px; font-size: 1.08rem; margin-bottom: 10px;
+}
+textarea::placeholder, input::placeholder { color: #b89f82; font-style: italic; }
+textarea:focus, input:focus { outline: none; border-color: #fbbf24; }
+.preset, .save-item {
+  background-color: #26170e;
+  background-image:
+    radial-gradient(circle at 10px 50%, #78716c 2px, #1c1917 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 10px) 50%, #78716c 2px, #1c1917 3.5px, transparent 4.5px),
+    repeating-linear-gradient(2deg, rgba(15, 8, 4, 0.3) 0px, rgba(15, 8, 4, 0.3) 3px, transparent 3px, transparent 9px),
+    linear-gradient(180deg, #362013 0%, #1f1109 100%);
+  border: 1.5px solid #855834; border-top-color: #b45309; color: #fde68a;
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+  padding: 12px 24px; width: 100%; text-align: left; margin-bottom: 8px; cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+}
+.save-item {
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0% calc(100% - 10px), 0% 10px);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 18px;
+}
+.del-btn {
+  background: radial-gradient(circle at 30% 30%, #991b1b, #450a0a);
+  color: #fecaca; border: 1.5px solid #b45309; padding: 8px 11px; border-radius: 8px; cursor: pointer;
+}
+button.primary {
+  background: linear-gradient(180deg, #b45309 0%, #581c87 100%); border: 2px solid #fbbf24;
+  clip-path: polygon(16px 0%, calc(100% - 16px) 0%, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0% 50%);
+  padding: 13px 22px; color: #fef3c7; font-weight: 700; width: 100%; font-size: 1rem; cursor: pointer;
+}
+#chat { flex: 1; overflow-y: auto; padding: 16px; display: none; flex-direction: column; gap: 16px; position: relative; z-index: 2; }
+.card { background: rgba(20, 17, 34, 0.92); border: 1px solid #855834; border-radius: 12px; padding: 14px; }
+.player-msg { color: #38bdf8; font-weight: 600; margin-bottom: 6px; font-size: 1rem; }
+.dice-badge { display: inline-block; background: #f59e0b; color: #000; font-weight: bold; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; margin-left: 6px; }
+.scene-img { width: 100%; border-radius: 8px; margin-top: 10px; display: block; background: #0b0d12; min-height: 150px; object-fit: cover; }
+.narrativa { font-size: 1.12rem; line-height: 1.65; white-space: pre-line; color: #f5efe6; }
+#sugestoes { display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px; background: rgba(15, 12, 26, 0.9); position: relative; z-index: 2; }
+.sug-btn { background: #26170e; color: #fde68a; border: 1px solid #855834; border-radius: 16px; padding: 6px 12px; white-space: nowrap; font-size: 0.9rem; cursor: pointer; }
+#controls { display: none; flex-direction: column; background: rgba(18, 14, 32, 0.95); border-top: 1px solid #b45309; padding: 10px; gap: 8px; position: relative; z-index: 2; }
+.row { display: flex; gap: 6px; align-items: center; }
+.mode-btn { padding: 8px 12px; border-radius: 10px 4px; border: 1px solid #855834; background: #26170e; color: #b89f82; font-weight: bold; cursor: pointer; }
+.mode-btn.active { background: #7c3aed; color: #fef3c7; border-color: #fbbf24; }
+.tool-btn { background: #26170e; color: #fde68a; border: 1px solid #855834; padding: 6px 10px; border-radius: 10px 4px; font-size: 0.8rem; cursor: pointer; }
+.loading { text-align: center; color: #fbbf24; font-style: italic; padding: 10px; }
+</style>
+</head>
+<body>
+<canvas id="rpgParticles" style="position:fixed; inset:0; pointer-events:none; z-index:1;"></canvas>
+<header>
+  <h1 id="headerTitle">⚔️ FableRPG</h1>
+  <button class="tool-btn" onclick="sairAtual()">📚 Minhas Histórias</button>
+</header>
+<div id="hud" style="display:none; background:#13161f; border-bottom:1px solid #262b38; padding:8px 14px; font-size:0.85rem;">
+  <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; margin-bottom:6px;">
+    <div style="flex:1;">
+      <div style="display:flex; justify-content:space-between; color:#f87171; font-weight:bold;"><span>❤️ Vida</span><span id="hpTxt">100/100</span></div>
+      <div style="background:#262b38; height:7px; border-radius:4px; overflow:hidden; margin-top:2px;"><div id="hpBar" style="background:#ef4444; width:100%; height:100%;"></div></div>
+    </div>
+    <div style="flex:1;">
+      <div style="display:flex; justify-content:space-between; color:#60a5fa; font-weight:bold;"><span>💧 Magia</span><span id="mpTxt">50/50</span></div>
+      <div style="background:#262b38; height:7px; border-radius:4px; overflow:hidden; margin-top:2px;"><div id="mpBar" style="background:#3b82f6; width:100%; height:100%;"></div></div>
+    </div>
+    <div style="background:#1e2330; border:1px solid #333a4f; padding:4px 8px; border-radius:6px; color:#fbbf24; font-weight:bold;">🪙 <span id="ouroTxt">20</span></div>
+    <button onclick="toggleInv()" style="background:#7c3aed; color:#fff; border:none; padding:5px 9px; border-radius:6px; font-weight:bold; cursor:pointer;">🎒 Itens (<span id="invCount">0</span>)</button>
+  </div>
+  <div id="enemyHud" style="display:none; background:#2a1215; border:1px solid #ef4444; border-radius:8px; padding:6px 10px; margin-top:6px;">
+    <div style="display:flex; justify-content:space-between; color:#fca5a5; font-weight:bold;"><span>👹 <span id="enemyName">Inimigo</span></span><span id="enemyHpTxt">100/100</span></div>
+    <div style="background:#450a0a; height:7px; border-radius:4px; overflow:hidden; margin-top:3px;"><div id="enemyHpBar" style="background:#dc2626; width:100%; height:100%;"></div></div>
+  </div>
+  <div id="invBox" style="display:none; background:#171a23; border:1px solid #2e3446; border-radius:8px; padding:8px; margin-top:4px; color:#e2e8f0;"></div>
+</div>
+<div id="setup">
+  <div id="salvosBox" style="display:none; margin-bottom:16px;">
+    <h3 style="color:#a78bfa; margin:0 0 8px 0;">📖 Histórias Salvas</h3>
+    <div id="listaSalvos"></div>
+    <hr style="border-color:#262b38; margin:16px 0;" />
+  </div>
+  <h3 style="margin:0 0 10px 0;">Nova Aventura</h3>
+  <input id="nomeInput" type="text" placeholder="Nome do seu personagem (ex: Kael, Lyra...)" />
+  <input id="personalidadeInput" type="text" placeholder="Personalidade (ex: Sarcástico, corajoso, ganancioso...)" />
+  <button class="preset" onclick="escolherPreset('Fantasia medieval: Você acabou de roubar a chave mestra do castelo e entrou numa taverna cheia de espiões.')">🏰 Fantasia: A Chave Roubada</button>
+  <button class="preset" onclick="escolherPreset('Ficção científica: A inteligência artificial da estação espacial trancou os setores e algo está arranhando as tubulações.')">🚀 Sci-Fi: Estação Silenciosa</button>
+  <button class="preset" onclick="escolherPreset('Isekai cômico: Você reencarnou como um padeiro num mundo de lordes demônios e decidiu abrir a melhor padaria do reino.')">🥐 Isekai: Padaria Lendária</button>
+  <textarea id="mundoInput" rows="3" placeholder="Ou descreva seu próprio mundo em uma frase..."></textarea>
+  <button class="primary" onclick="iniciarJogo()">Começar Aventura</button>
+</div>
+<div id="chat"></div>
+<div id="sugestoes"></div>
+<div id="controls">
+  <div id="combatBar" style="display:none; gap:6px; overflow-x:auto; padding-bottom:4px;">
+    <button class="tool-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="acaoCombate('Ataco o inimigo com minha arma!')">⚔️ Atacar</button>
+    <button class="tool-btn" style="border-color:#3b82f6; color:#93c5fd;" onclick="acaoCombate('Lanço uma magia ofensiva contra o inimigo!')">✨ Magia</button>
+    <button class="tool-btn" style="border-color:#10b981; color:#6ee7b7;" onclick="acaoCombate('Assumo postura defensiva!')">🛡️ Defender</button>
+    <button class="tool-btn" style="border-color:#f59e0b; color:#fcd34d;" onclick="acaoCombate('Uso um item da minha mochila!')">🧪 Usar Item</button>
+    <button class="tool-btn" style="border-color:#94a3b8; color:#cbd5e1;" onclick="acaoCombate('Tento recuar e fugir do combate!')">🏃 Fugir</button>
+  </div>
+  <div class="row" style="justify-content: space-between;">
+    <div>
+      <button id="btnFazer" class="mode-btn active" onclick="setModo('FAZER')">FAZER</button>
+      <button id="btnDizer" class="mode-btn" onclick="setModo('DIZER')">DIZER</button>
+    </div>
+    <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 4px;">
+      <input type="checkbox" id="usarDado" style="width: auto; margin:0;" checked /> 🎲 Rolar d20
+    </label>
+  </div>
+  <div class="row">
+    <input id="acaoInput" type="text" style="margin:0;" placeholder="O que você faz?" onkeydown="if(event.key==='Enter') enviarAcao()" />
+    <button class="primary" style="width: auto; margin: 0;" onclick="enviarAcao()">Enviar</button>
+  </div>
+  <div class="row" style="justify-content: space-between;">
+    <button class="tool-btn" onclick="acaoEspecial('/continuar')">▶ Continuar</button>
+    <button class="tool-btn" onclick="acaoEspecial('/tentar_novamente')">🔄 Tentar de novo</button>
+    <button class="tool-btn" onclick="acaoEspecial('/desfazer')">↩ Desfazer</button>
+  </div>
+</div>
+<script>
+let modo = 'FAZER', nomePersonagem = 'Você', cooldownImg = 0;
+setInterval(() => {
+  if (cooldownImg > 0) cooldownImg--;
+  document.querySelectorAll('.draw-btn').forEach(b => {
+    b.disabled = cooldownImg > 0;
+    b.innerText = cooldownImg > 0 ? '⏳ Aguarde ' + cooldownImg + 's...' : '🎨 Desenhar esta cena';
+  });
+}, 1000);
+function desenharCena(u, l, s = 45) {
+  if (cooldownImg > 0) return;
+  cooldownImg = s;
+  document.getElementById(u).src = l + (l.includes('?') ? '&' : '?') + 't=' + Date.now();
+  document.getElementById('box_' + u).style.display = 'block';
+  document.getElementById('btn_' + u).style.display = 'none';
+}
+function escolherPreset(t) { document.getElementById('mundoInput').value = t; }
+function toggleInv() { const b = document.getElementById('invBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; }
+function setModo(m) {
+  modo = m;
+  document.getElementById('btnFazer').classList.toggle('active', m === 'FAZER');
+  document.getElementById('btnDizer').classList.toggle('active', m === 'DIZER');
+  document.getElementById('acaoInput').placeholder = m === 'FAZER' ? 'O que ' + nomePersonagem + ' faz?' : 'O que ' + nomePersonagem + ' diz?';
+}
+function acaoCombate(t) { setModo('FAZER'); document.getElementById('usarDado').checked = true; document.getElementById('acaoInput').value = t; enviarAcao(); }
+function atualizarHUD(s) {
+  if (!s) return;
+  document.getElementById('hud').style.display = 'block';
+  const hp = s.hp ?? 100, hm = s.hp_max || 100, mp = s.mp ?? 50, mm = s.mp_max || 50;
+  document.getElementById('hpTxt').innerText = hp + '/' + hm;
+  document.getElementById('hpBar').style.width = Math.max(0, Math.min(100, (hp/hm)*100)) + '%';
+  document.getElementById('mpTxt').innerText = mp + '/' + mm;
+  document.getElementById('mpBar').style.width = Math.max(0, Math.min(100, (mp/mm)*100)) + '%';
+  document.getElementById('ouroTxt').innerText = s.ouro ?? 0;
+  const it = s.inventario || [];
+  document.getElementById('invCount').innerText = it.length;
+  document.getElementById('invBox').innerHTML = it.length ? '<strong>🎒 Mochila:</strong> ' + it.join(' • ') : 'Mochila vazia';
+}
+function atualizarInimigo(i) {
+  const e = document.getElementById('enemyHud'), c = document.getElementById('combatBar');
+  if (i && i.hp > 0) {
+    e.style.display = 'block'; c.style.display = 'flex';
+    document.getElementById('enemyName').innerText = i.nome || 'Inimigo';
+    const hm = i.hp_max || i.hp;
+    document.getElementById('enemyHpTxt').innerText = i.hp + '/' + hm;
+    document.getElementById('enemyHpBar').style.width = Math.max(0, Math.min(100, (i.hp/hm)*100)) + '%';
+  } else { e.style.display = 'none'; c.style.display = 'none'; }
+}
+async function comprarItem(b, item, preco) {
+  const r = await fetch('/comprar', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item, preco}) });
+  const d = await r.json();
+  if (d.erro) return alert(d.erro);
+  atualizarHUD(d.status); b.disabled = true; b.innerText = '✅ Comprado'; b.style.background = '#16a34a';
+}
+function mostrarCarregando(a) {
+  const c = document.getElementById('chat'), o = document.getElementById('loader');
+  if (o) o.remove();
+  if (a) { const d = document.createElement('div'); d.id = 'loader'; d.className = 'loading'; d.innerText = 'O narrador está escrevendo...'; c.appendChild(d); c.scrollTop = c.scrollHeight; }
+}
+function renderizarTurno(t) {
+  if (t.status) atualizarHUD(t.status);
+  atualizarInimigo(t.inimigo);
+  const c = document.getElementById('chat'), card = document.createElement('div'); card.className = 'card';
+  let h = '';
+  if (t.jogador) h += '<div class="player-msg">' + (t.nome || nomePersonagem) + ' ' + t.jogador + (t.dado ? '<span class="dice-badge">🎲 d20: ' + t.dado + '</span>' : '') + '</div>';
+  h += '<div class="narrativa">' + t.narrativa + '</div>';
+  if (t.falas_npcs && t.falas_npcs.length) {
+    t.falas_npcs.forEach(f => { h += '<div style="background:#1e2330; border-left:3px solid #a78bfa; padding:9px 12px; border-radius:6px; margin-top:8px;"><strong style="color:#c4b5fd; display:block;">💬 ' + f.npc + '</strong><span>"' + f.fala + '"</span></div>'; });
+  }
+  if (t.loja && t.loja.length) {
+    h += '<div style="background:#13161f; border:1px solid #f59e0b; border-radius:8px; padding:10px; margin-top:10px;"><strong style="color:#fbbf24;">🏪 Itens à Venda</strong>';
+    t.loja.forEach(p => {
+      const sf = p.item.replace(/'/g, "\\'");
+      h += '<div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #262b38; padding:6px 0;"><div><strong>' + p.item + '</strong><div style="font-size:0.85rem; color:#94a3b8;">' + (p.desc||'') + '</div></div><button class="tool-btn" onclick="comprarItem(this,\'' + sf + '\',' + p.preco + ')">🪙 ' + p.preco + ' Comprar</button></div>';
+    });
+    h += '</div>';
+  }
+  if (t.imagem) {
+    const sg = (t.inimigo && t.inimigo.hp > 0) ? 50 : 45, u = 'img_' + Math.random().toString(36).substr(2, 9);
+    h += '<div style="margin-top:10px;"><button id="btn_' + u + '" class="tool-btn draw-btn" onclick="desenharCena(\'' + u + '\',\'' + t.imagem + '\',' + sg + ')">🎨 Desenhar esta cena</button><div id="box_' + u + '" style="display:none;"><img id="' + u + '" class="scene-img" /></div></div>';
+  }
+  card.innerHTML = h; c.appendChild(card); c.scrollTop = c.scrollHeight;
+  const sug = document.getElementById('sugestoes'); sug.innerHTML = '';
+  (t.sugestoes || []).forEach(s => { const b = document.createElement('button'); b.className = 'sug-btn'; b.innerText = s; b.onclick = () => { document.getElementById('acaoInput').value = s; enviarAcao(); }; sug.appendChild(b); });
+}
+async function sairAtual() { await fetch('/sair_historia', {method: 'POST'}); location.href = '/'; }
+async function abrirHist(id) { await fetch('/selecionar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); location.href = '/'; }
+async function apagarHist(id) { if(confirm('Apagar esta história permanentemente?')) { await fetch('/apagar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); location.href = '/'; } }
+async function carregarEstado() {
+  const r = await fetch('/estado'), d = await r.json();
+  if (d.atual && d.atual.turnos && d.atual.turnos.length) {
+    nomePersonagem = d.atual.nome || 'Você'; document.getElementById('headerTitle').innerText = '⚔️ ' + nomePersonagem;
+    document.getElementById('setup').style.display = 'none'; document.getElementById('chat').style.display = 'flex'; document.getElementById('controls').style.display = 'flex';
+    d.atual.turnos.forEach(renderizarTurno);
+  } else if (d.lista && d.lista.length) {
+    document.getElementById('salvosBox').style.display = 'block'; const box = document.getElementById('listaSalvos'); box.innerHTML = '';
+    d.lista.forEach(x => {
+      const div = document.createElement('div'); div.className = 'save-item';
+      div.innerHTML = '<div onclick="abrirHist(\'' + x.id + '\')" style="cursor:pointer; flex:1;"><strong style="color:#38bdf8;">⚔️ ' + x.nome + '</strong> <small style="color:#94a3b8;">(' + x.qtd + ' turnos)</small><div style="font-size:0.85rem; color:#cbd5e1; margin-top:2px;">' + x.mundo.slice(0,55) + '...</div></div><button class="del-btn" onclick="apagarHist(\'' + x.id + '\')">🗑️</button>';
+      box.appendChild(div);
+    });
+  }
+}
+async function iniciarJogo() {
+  const mundo = document.getElementById('mundoInput').value.trim(), nome = document.getElementById('nomeInput').value.trim() || 'Aventureiro', personalidade = document.getElementById('personalidadeInput').value.trim();
+  if (!mundo) return alert('Descreva um mundo ou escolha uma aventura!');
+  nomePersonagem = nome; document.getElementById('headerTitle').innerText = '⚔️ ' + nome;
+  document.getElementById('setup').style.display = 'none'; document.getElementById('chat').style.display = 'flex'; document.getElementById('controls').style.display = 'flex';
+  mostrarCarregando(true);
+  const r = await fetch('/iniciar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mundo, nome, personalidade})});
+  const d = await r.json(); mostrarCarregando(false);
+  if (d.erro) return alert(d.erro);
+  renderizarTurno(d);
+}
+async function enviarAcao() {
+  const i = document.getElementById('acaoInput'), texto = i.value.trim(); if (!texto) return; i.value = '';
+  mostrarCarregando(true);
+  const r = await fetch('/jogar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tipo: modo, texto, usar_dado: document.getElementById('usarDado').checked})});
+  const d = await r.json(); mostrarCarregando(false);
+  if (d.erro) return alert(d.erro);
+  renderizarTurno(d);
+}
+async function acaoEspecial(rota) {
+  mostrarCarregando(true);
+  if (rota === '/continuar') {
+    const r = await fetch('/jogar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({continuar: true})});
+    const d = await r.json(); mostrarCarregando(false); renderizarTurno(d);
+  } else if (rota === '/tentar_novamente') {
+    const c = document.getElementById('chat'); if (c.lastChild) c.removeChild(c.lastChild);
+    const r = await fetch('/tentar_novamente', {method: 'POST'});
+    const d = await r.json(); mostrarCarregando(false); renderizarTurno(d);
+  } else if (rota === '/desfazer') {
+    const r = await fetch('/desfazer', {method: 'POST'});
+    const d = await r.json(); mostrarCarregando(false); document.getElementById('chat').innerHTML = ''; d.turnos.forEach(renderizarTurno);
+  }
+}
+
+const cvs = document.getElementById('rpgParticles');
+if (cvs) {
+  const ctx = cvs.getContext('2d');
+  let w = cvs.width = innerWidth, h = cvs.height = innerHeight;
+  const pts = Array.from({length: 28}, () => ({x: Math.random()*w, y: Math.random()*h, r: Math.random()*2+0.8, dy: -(Math.random()*0.5+0.2), cor: Math.random()>0.4 ? 'rgba(251,191,36,0.6)' : 'rgba(167,139,250,0.6)'}));
+  (function loop() { ctx.clearRect(0,0,w,h); pts.forEach(p => { p.y += p.dy; if (p.y < 0) p.y = h; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle = p.cor; ctx.fill(); }); requestAnimationFrame(loop); })();
+}
+
+carregarEstado();
+</script>
+</body>
+</html>
