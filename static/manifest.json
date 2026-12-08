@@ -1,19 +1,13 @@
 {
-  "name": "FableRPG - Aventura Interativa",
-  "short_name": "FableRPG",
-  "description": "RPG de texto interativo com Mestre de IA, combate e ilustrações.",
-  "start_url": "/",
-  "scope": "/",
+  "background_color": "#ffffff",
+  "dir": "ltr",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0b0914",
-  "theme_color": "#120e20",
-  "icons": [
-    {
-      "src": "/static/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
+  "name": "fable-rpg-1-0.onrender",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "fable-rpg-1-0.onrender",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "Aplicativo RPG chat com integração de IA personalizada",
+  "id": "Renato"
 }
