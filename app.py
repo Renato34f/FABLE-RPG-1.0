@@ -1,5 +1,5 @@
-import os, json, uuid, random, urllib.parse, requests
-from flask import Flask, render_template, request, jsonify
+import os, json, random, urllib.parse, requests
+from flask import Flask, render_template, request, jsonify, send_from_directory
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -8,7 +8,6 @@ app = Flask(__name__)
 API_KEY = os.getenv("API_KEY", "")
 API_URL = "https://api." + "groq" + "." + "com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
-SAVES_FILE = "saves.json"
 
 SYSTEM_PROMPT = """Você é o Mestre de um RPG de texto imersivo no estilo FableAI.
 Regras CRÍTICAS:
@@ -30,21 +29,6 @@ Regras CRÍTICAS:
   "fama_oculta": "Resumo curto de como o povo vê o jogador agora",
   "status": {"hp": 100, "hp_max": 100, "mp": 50, "mp_max": 50, "ouro": 20, "inventario": ["Item 1"]}
 }"""
-
-def load_db():
-    if os.path.exists(SAVES_FILE):
-        with open(SAVES_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {"atual_id": None, "historias": {}}
-
-def save_db(db):
-    with open(SAVES_FILE, "w", encoding="utf-8") as f:
-        json.dump(db, f, ensure_ascii=False, indent=2)
-
-db = load_db()
-
-def get_atual():
-    return db["historias"].get(db.get("atual_id"))
 
 def default_status():
     return {"hp": 100, "hp_max": 100, "mp": 50, "mp_max": 50, "ouro": 20, "inventario": ["Mochila de viagem", "Cantil"]}
@@ -68,37 +52,6 @@ def gerar_img(prompt):
 def index():
     return render_template("index.html")
 
-@app.route("/estado")
-def estado():
-    lista = [{"id": k, "nome": v.get("nome","Aventureiro"), "mundo": v.get("mundo",""), "qtd": len(v.get("turnos",[]))} for k, v in db["historias"].items()]
-    atual = get_atual()
-    if atual and "status" not in atual:
-        atual["status"] = default_status()
-    return jsonify({"atual": atual, "lista": lista})
-
-@app.route("/selecionar", methods=["POST"])
-def selecionar():
-    hid = request.json.get("id")
-    if hid in db["historias"]:
-        db["atual_id"] = hid
-        save_db(db)
-    return jsonify({"ok": True})
-
-@app.route("/sair_historia", methods=["POST"])
-def sair():
-    db["atual_id"] = None
-    save_db(db)
-    return jsonify({"ok": True})
-
-@app.route("/apagar", methods=["POST"])
-def apagar():
-    hid = request.json.get("id")
-    db["historias"].pop(hid, None)
-    if db["atual_id"] == hid:
-        db["atual_id"] = None
-    save_db(db)
-    return jsonify({"ok": True})
-
 @app.route("/iniciar", methods=["POST"])
 def iniciar():
     d = request.json
@@ -106,92 +59,56 @@ def iniciar():
     nome = d.get("nome", "").strip() or "Aventureiro"
     pers = d.get("personalidade", "").strip() or "Corajoso"
     roupas = d.get("roupas", "").strip() or "Roupas simples de viajante"
-    hid = str(uuid.uuid4())[:8]
     st = default_status()
-    h = {"id": hid, "mundo": mundo, "nome": nome, "personalidade": pers, "roupas": roupas, "fama_oculta": "Desconhecido na região", "status": st, "historico": [], "turnos": []}
-    h["historico"].append({"role": "user", "content": f"Cenário: {mundo}. Personagem: {nome} | Personalidade: {pers} | Vestimenta inicial: {roupas}. Status iniciais: {json.dumps(st, ensure_ascii=False)}. Comece a aventura e defina itens iniciais condizentes com o cenário."})
+    msg_user = {"role": "user", "content": f"Cenário: {mundo}. Personagem: {nome} | Personalidade: {pers} | Vestimenta inicial: {roupas}. Status iniciais: {json.dumps(st, ensure_ascii=False)}. Comece a aventura e defina itens iniciais condizentes com o cenário."}
     try:
-        res = chamar_ia(h["historico"])
+        res = chamar_ia([msg_user])
     except Exception as e:
         return jsonify({"erro": f"Erro na IA: {str(e)}"}), 500
-    h["historico"].append({"role": "assistant", "content": json.dumps(res, ensure_ascii=False)})
     novo_st = res.get("status", st)
-    h["status"] = novo_st
-    if res.get("roupas"):
-        h["roupas"] = res["roupas"]
-    if res.get("fama_oculta"):
-        h["fama_oculta"] = res["fama_oculta"]
-    t = {"nome": nome, "jogador": None, "dado": None, "narrativa": res["narrativa"], "falas_npcs": res.get("falas_npcs", []), "sugestoes": res.get("sugestoes",[]), "imagem": gerar_img(res.get("prompt_imagem", mundo)), "status": novo_st}
-    h["turnos"].append(t)
-    db["historias"][hid] = h
-    db["atual_id"] = hid
-    save_db(db)
+    t = {
+        "nome": nome, "jogador": None, "dado": None,
+        "narrativa": res["narrativa"], "falas_npcs": res.get("falas_npcs", []),
+        "sugestoes": res.get("sugestoes", []),
+        "imagem": gerar_img(res.get("prompt_imagem", mundo)),
+        "status": novo_st,
+        "roupas": res.get("roupas", roupas),
+        "fama_oculta": res.get("fama_oculta", "Desconhecido na região"),
+        "msg_user": msg_user,
+        "msg_assistant": {"role": "assistant", "content": json.dumps(res, ensure_ascii=False)}
+    }
     return jsonify(t)
 
 @app.route("/jogar", methods=["POST"])
 def jogar():
-    h = get_atual()
-    if not h:
-        return jsonify({"erro": "Sem história"}), 400
     d = request.json
+    h = d.get("historia", {})
+    historico = list(h.get("historico", []))
     cont = d.get("continuar", False)
     dado = random.randint(1, 20) if (d.get("usar_dado") and not cont) else None
     st_atual = h.get("status", default_status())
+    nome = h.get("nome", "Aventureiro")
     exib = "[Continuar]" if cont else f"({d.get('tipo','FAZER')}): {d.get('texto','')}"
-    msg = (f"Continue a cena para {h['nome']}." if cont else f"{h['nome']} {exib}" + (f" [d20: {dado}]" if dado else "")) + f"\n[Status: {json.dumps(st_atual, ensure_ascii=False)} | Vestimenta atual: {h.get('roupas', 'Comum')} | Fama na região: {h.get('fama_oculta', 'Desconhecido')}]"
-    h["historico"].append({"role": "user", "content": msg})
+    msg_txt = (f"Continue a cena para {nome}." if cont else f"{nome} {exib}" + (f" [d20: {dado}]" if dado else "")) + f"\n[Status: {json.dumps(st_atual, ensure_ascii=False)} | Vestimenta atual: {h.get('roupas', 'Comum')} | Fama na região: {h.get('fama_oculta', 'Desconhecido')}]"
+    msg_user = {"role": "user", "content": msg_txt}
+    historico.append(msg_user)
     try:
-        res = chamar_ia(h["historico"])
+        res = chamar_ia(historico)
     except Exception as e:
-        h["historico"].pop()
         return jsonify({"erro": f"Erro na IA: {str(e)}"}), 500
-    h["historico"].append({"role": "assistant", "content": json.dumps(res, ensure_ascii=False)})
     novo_st = res.get("status", st_atual)
-    h["status"] = novo_st
-    if res.get("roupas"):
-        h["roupas"] = res["roupas"]
-    if res.get("fama_oculta"):
-        h["fama_oculta"] = res["fama_oculta"]
-    t = {"nome": h["nome"], "jogador": exib, "dado": dado, "narrativa": res["narrativa"], "falas_npcs": res.get("falas_npcs", []), "sugestoes": res.get("sugestoes",[]), "imagem": gerar_img(res.get("prompt_imagem","")), "status": novo_st}
-    h["turnos"].append(t)
-    save_db(db)
+    t = {
+        "nome": nome, "jogador": exib, "dado": dado,
+        "narrativa": res["narrativa"], "falas_npcs": res.get("falas_npcs", []),
+        "sugestoes": res.get("sugestoes", []),
+        "imagem": gerar_img(res.get("prompt_imagem", "")),
+        "status": novo_st,
+        "roupas": res.get("roupas", h.get("roupas", "Comum")),
+        "fama_oculta": res.get("fama_oculta", h.get("fama_oculta", "Desconhecido")),
+        "msg_user": msg_user,
+        "msg_assistant": {"role": "assistant", "content": json.dumps(res, ensure_ascii=False)}
+    }
     return jsonify(t)
-
-@app.route("/desfazer", methods=["POST"])
-def desfazer():
-    h = get_atual()
-    if h and len(h["turnos"]) > 1:
-        h["turnos"].pop()
-        h["historico"] = h["historico"][:-2]
-        h["status"] = h["turnos"][-1].get("status", default_status())
-        save_db(db)
-    return jsonify({"turnos": h["turnos"] if h else [], "status": h["status"] if h else default_status()})
-
-@app.route("/tentar_novamente", methods=["POST"])
-def tentar():
-    h = get_atual()
-    if h and len(h["turnos"]) >= 1:
-        h["historico"].pop()
-        ult = h["turnos"].pop()
-        try:
-            res = chamar_ia(h["historico"])
-        except Exception as e:
-            return jsonify({"erro": f"Erro na IA: {str(e)}"}), 500
-        h["historico"].append({"role": "assistant", "content": json.dumps(res, ensure_ascii=False)})
-        novo_st = res.get("status", h.get("status", default_status()))
-        h["status"] = novo_st
-        if res.get("roupas"):
-            h["roupas"] = res["roupas"]
-        if res.get("fama_oculta"):
-            h["fama_oculta"] = res["fama_oculta"]
-        t = {"nome": h["nome"], "jogador": ult["jogador"], "dado": ult["dado"], "narrativa": res["narrativa"], "falas_npcs": res.get("falas_npcs", []), "sugestoes": res.get("sugestoes",[]), "imagem": gerar_img(res.get("prompt_imagem","")), "status": novo_st}
-        h["turnos"].append(t)
-        save_db(db)
-        return jsonify(t)
-    return jsonify({"erro": "Nada"}), 400
-
-
-from flask import send_from_directory
 
 @app.route("/manifest.json")
 def manifest_rota():
@@ -200,7 +117,6 @@ def manifest_rota():
 @app.route("/sw.js")
 def sw_rota():
     return send_from_directory("static", "sw.js", mimetype="application/javascript")
-
 
 @app.route("/.well-known/assetlinks.json")
 def assetlinks():
