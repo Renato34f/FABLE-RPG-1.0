@@ -296,7 +296,7 @@ if (cvs) {
   (function loop() { ctx.clearRect(0,0,w,h); pts.forEach(p => { p.y += p.dy; if (p.y < 0) p.y = h; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle = p.cor; ctx.fill(); }); requestAnimationFrame(loop); })();
 }
 
-carregarEstado();
+initDB().then(carregarEstado);
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}</script>
 </body>
