@@ -152,150 +152,35 @@ button.primary {
   </div>
 </div>
 <script>
-let modo = 'FAZER', nomePersonagem = 'Você', cooldownImg = 0;
-setInterval(() => {
-  if (cooldownImg > 0) cooldownImg--;
-  document.querySelectorAll('.draw-btn').forEach(b => {
-    b.disabled = cooldownImg > 0;
-    b.innerText = cooldownImg > 0 ? '⏳ Aguarde ' + cooldownImg + 's...' : '🎨 Desenhar esta cena';
-  });
-}, 1000);
-function desenharCena(u, l, s = 45) {
-  if (cooldownImg > 0) return;
-  cooldownImg = s;
-  document.getElementById(u).src = l + (l.includes('?') ? '&' : '?') + 't=' + Date.now();
-  document.getElementById('box_' + u).style.display = 'block';
-  document.getElementById('btn_' + u).style.display = 'none';
-}
-function escolherPreset(t) { document.getElementById('mundoInput').value = t; }
-function toggleInv() { const b = document.getElementById('invBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; }
-function setModo(m) {
-  modo = m;
-  document.getElementById('btnFazer').classList.toggle('active', m === 'FAZER');
-  document.getElementById('btnDizer').classList.toggle('active', m === 'DIZER');
-  document.getElementById('acaoInput').placeholder = m === 'FAZER' ? 'O que ' + nomePersonagem + ' faz?' : 'O que ' + nomePersonagem + ' diz?';
-}
-function acaoCombate(t) { setModo('FAZER'); document.getElementById('usarDado').checked = true; document.getElementById('acaoInput').value = t; enviarAcao(); }
-function atualizarHUD(s) {
-  if (!s) return;
-  document.getElementById('hud').style.display = 'block';
-  const hp = s.hp ?? 100, hm = s.hp_max || 100, mp = s.mp ?? 50, mm = s.mp_max || 50;
-  document.getElementById('hpTxt').innerText = hp + '/' + hm;
-  document.getElementById('hpBar').style.width = Math.max(0, Math.min(100, (hp/hm)*100)) + '%';
-  document.getElementById('mpTxt').innerText = mp + '/' + mm;
-  document.getElementById('mpBar').style.width = Math.max(0, Math.min(100, (mp/mm)*100)) + '%';
-  document.getElementById('ouroTxt').innerText = s.ouro ?? 0;
-  const it = s.inventario || [];
-  document.getElementById('invCount').innerText = it.length;
-  document.getElementById('invBox').innerHTML = it.length ? '<strong>🎒 Mochila:</strong> ' + it.join(' • ') : 'Mochila vazia';
-}
-function atualizarInimigo(i) {
-  const e = document.getElementById('enemyHud'), c = document.getElementById('combatBar');
-  if (i && i.hp > 0) {
-    e.style.display = 'block'; c.style.display = 'flex';
-    document.getElementById('enemyName').innerText = i.nome || 'Inimigo';
-    const hm = i.hp_max || i.hp;
-    document.getElementById('enemyHpTxt').innerText = i.hp + '/' + hm;
-    document.getElementById('enemyHpBar').style.width = Math.max(0, Math.min(100, (i.hp/hm)*100)) + '%';
-  } else { e.style.display = 'none'; c.style.display = 'none'; }
-}
-async function comprarItem(b, item, preco) {
-  const r = await fetch('/comprar', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item, preco}) });
-  const d = await r.json();
-  if (d.erro) return alert(d.erro);
-  atualizarHUD(d.status); b.disabled = true; b.innerText = '✅ Comprado'; b.style.background = '#16a34a';
-}
-function mostrarCarregando(a) {
-  const c = document.getElementById('chat'), o = document.getElementById('loader');
-  if (o) o.remove();
-  if (a) { const d = document.createElement('div'); d.id = 'loader'; d.className = 'loading'; d.innerText = 'O narrador está escrevendo...'; c.appendChild(d); c.scrollTop = c.scrollHeight; }
-}
-function renderizarTurno(t) {
-  if (t.status) atualizarHUD(t.status);
-  atualizarInimigo(t.inimigo);
-  const c = document.getElementById('chat'), card = document.createElement('div'); card.className = 'card';
-  let h = '';
-  if (t.jogador) h += '<div class="player-msg">' + (t.nome || nomePersonagem) + ' ' + t.jogador + (t.dado ? '<span class="dice-badge">🎲 d20: ' + t.dado + '</span>' : '') + '</div>';
-  h += '<div class="narrativa">' + t.narrativa + '</div>';
-  if (t.falas_npcs && t.falas_npcs.length) {
-    t.falas_npcs.forEach(f => { h += '<div style="background:#1e2330; border-left:3px solid #a78bfa; padding:9px 12px; border-radius:6px; margin-top:8px;"><strong style="color:#c4b5fd; display:block;">💬 ' + f.npc + '</strong><span>"' + f.fala + '"</span></div>'; });
-  }
-  if (t.loja && t.loja.length) {
-    h += '<div style="background:#13161f; border:1px solid #f59e0b; border-radius:8px; padding:10px; margin-top:10px;"><strong style="color:#fbbf24;">🏪 Itens à Venda</strong>';
-    t.loja.forEach(p => {
-      const sf = p.item.replace(/'/g, "\\'");
-      h += '<div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #262b38; padding:6px 0;"><div><strong>' + p.item + '</strong><div style="font-size:0.85rem; color:#94a3b8;">' + (p.desc||'') + '</div></div><button class="tool-btn" onclick="comprarItem(this,\'' + sf + '\',' + p.preco + ')">🪙 ' + p.preco + ' Comprar</button></div>';
-    });
-    h += '</div>';
-  }
-  if (t.imagem) {
-    const sg = (t.inimigo && t.inimigo.hp > 0) ? 50 : 45, u = 'img_' + Math.random().toString(36).substr(2, 9);
-    h += '<div style="margin-top:10px;"><button id="btn_' + u + '" class="tool-btn draw-btn" onclick="desenharCena(\'' + u + '\',\'' + t.imagem + '\',' + sg + ')">🎨 Desenhar esta cena</button><div id="box_' + u + '" style="display:none;"><img id="' + u + '" class="scene-img" /></div></div>';
-  }
-  card.innerHTML = h; c.appendChild(card); c.scrollTop = c.scrollHeight;
-  const sug = document.getElementById('sugestoes'); sug.innerHTML = '';
-  (t.sugestoes || []).forEach(s => { const b = document.createElement('button'); b.className = 'sug-btn'; b.innerText = s; b.onclick = () => { document.getElementById('acaoInput').value = s; enviarAcao(); }; sug.appendChild(b); });
-}
-async function sairAtual() { await fetch('/sair_historia', {method: 'POST'}); location.href = '/'; }
-async function abrirHist(id) { await fetch('/selecionar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); location.href = '/'; }
-async function apagarHist(id) { if(confirm('Apagar esta história permanentemente?')) { await fetch('/apagar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})}); location.href = '/'; } }
-async function carregarEstado() {
-  const r = await fetch('/estado'), d = await r.json();
-  if (d.atual && d.atual.turnos && d.atual.turnos.length) {
-    nomePersonagem = d.atual.nome || 'Você'; document.getElementById('headerTitle').innerText = '⚔️ ' + nomePersonagem;
-    document.getElementById('setup').style.display = 'none'; document.getElementById('chat').style.display = 'flex'; document.getElementById('controls').style.display = 'flex';
-    d.atual.turnos.forEach(renderizarTurno);
-  } else if (d.lista && d.lista.length) {
-    document.getElementById('salvosBox').style.display = 'block'; const box = document.getElementById('listaSalvos'); box.innerHTML = '';
-    d.lista.forEach(x => {
-      const div = document.createElement('div'); div.className = 'save-item';
-      div.innerHTML = '<div onclick="abrirHist(\'' + x.id + '\')" style="cursor:pointer; flex:1;"><strong style="color:#38bdf8;">⚔️ ' + x.nome + '</strong> <small style="color:#94a3b8;">(' + x.qtd + ' turnos)</small><div style="font-size:0.85rem; color:#cbd5e1; margin-top:2px;">' + x.mundo.slice(0,55) + '...</div></div><button class="del-btn" onclick="apagarHist(\'' + x.id + '\')">🗑️</button>';
-      box.appendChild(div);
-    });
-  }
-}
-async function iniciarJogo() {
-  const mundo = document.getElementById('mundoInput').value.trim(), nome = document.getElementById('nomeInput').value.trim() || 'Aventureiro', personalidade = document.getElementById('personalidadeInput').value.trim();
-  if (!mundo) return alert('Descreva um mundo ou escolha uma aventura!');
-  nomePersonagem = nome; document.getElementById('headerTitle').innerText = '⚔️ ' + nome;
-  document.getElementById('setup').style.display = 'none'; document.getElementById('chat').style.display = 'flex'; document.getElementById('controls').style.display = 'flex';
-  mostrarCarregando(true);
-  const r = await fetch('/iniciar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mundo, nome, personalidade})});
-  const d = await r.json(); mostrarCarregando(false);
-  if (d.erro) return alert(d.erro);
-  renderizarTurno(d);
-}
-async function enviarAcao() {
-  const i = document.getElementById('acaoInput'), texto = i.value.trim(); if (!texto) return; i.value = '';
-  mostrarCarregando(true);
-  const r = await fetch('/jogar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({tipo: modo, texto, usar_dado: document.getElementById('usarDado').checked})});
-  const d = await r.json(); mostrarCarregando(false);
-  if (d.erro) return alert(d.erro);
-  renderizarTurno(d);
-}
-async function acaoEspecial(rota) {
-  mostrarCarregando(true);
-  if (rota === '/continuar') {
-    const r = await fetch('/jogar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({continuar: true})});
-    const d = await r.json(); mostrarCarregando(false); renderizarTurno(d);
-  } else if (rota === '/tentar_novamente') {
-    const c = document.getElementById('chat'); if (c.lastChild) c.removeChild(c.lastChild);
-    const r = await fetch('/tentar_novamente', {method: 'POST'});
-    const d = await r.json(); mostrarCarregando(false); renderizarTurno(d);
-  } else if (rota === '/desfazer') {
-    const r = await fetch('/desfazer', {method: 'POST'});
-    const d = await r.json(); mostrarCarregando(false); document.getElementById('chat').innerHTML = ''; d.turnos.forEach(renderizarTurno);
-  }
-}
-
-const cvs = document.getElementById('rpgParticles');
-if (cvs) {
-  const ctx = cvs.getContext('2d');
-  let w = cvs.width = innerWidth, h = cvs.height = innerHeight;
-  const pts = Array.from({length: 28}, () => ({x: Math.random()*w, y: Math.random()*h, r: Math.random()*2+0.8, dy: -(Math.random()*0.5+0.2), cor: Math.random()>0.4 ? 'rgba(251,191,36,0.6)' : 'rgba(167,139,250,0.6)'}));
-  (function loop() { ctx.clearRect(0,0,w,h); pts.forEach(p => { p.y += p.dy; if (p.y < 0) p.y = h; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle = p.cor; ctx.fill(); }); requestAnimationFrame(loop); })();
-}
-
+const DB_KEY = "fablerpg_saves_v1";
+let modo = "FAZER";
+let nomePersonagem = "Aventureiro";
+let memDB = { atual_id: null, historias: {} };
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+function idbOpen(){return new Promise((r,j)=>{let q=indexedDB.open("FableRPG_DB",1);q.onupgradeneeded=()=>q.result.createObjectStore("store");q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);})}
+async function idbGet(){try{let d=await idbOpen();return await new Promise(r=>{let t=d.transaction("store","readonly").objectStore("store").get(DB_KEY);t.onsuccess=()=>r(t.result||null);t.onerror=()=>r(null);})}catch(e){return null}}
+async function idbSet(v){try{let d=await idbOpen();d.transaction("store","readwrite").objectStore("store").put(v,DB_KEY)}catch(e){}}
+async function initDB(){let l=null;try{l=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}let i=await idbGet();memDB=(i&&i.historias&&Object.keys(i.historias).length>=Object.keys((l&&l.historias)||{}).length)?i:(l&&l.historias?l:{atual_id:null,historias:{}});saveDB(memDB);}
+function getDB(){return memDB;}
+function saveDB(db){memDB=db;try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}idbSet(db);}
+function setModo(m){modo=m;document.getElementById("btnFazer").classList.toggle("active",m==="FAZER");document.getElementById("btnDizer").classList.toggle("active",m==="DIZER");document.getElementById("acaoInput").placeholder=m==="FAZER"?"O que você faz?":"O que você diz?";}
+function escolherPreset(t){document.getElementById("mundoInput").value=t;}
+function toggleInv(){let b=document.getElementById("invBox");b.style.display=b.style.display==="none"?"block":"none";}
+function desenharCena(u,url){let btn=document.getElementById("btn_"+u),box=document.getElementById("box_"+u),img=document.getElementById(u);if(btn){btn.disabled=true;btn.innerText="🎨 Pintando cena...";}box.style.display="block";img.onload=()=>{if(btn)btn.style.display="none";let c=document.getElementById("chat");c.scrollTop=c.scrollHeight;};img.onerror=()=>{if(btn){btn.disabled=false;btn.innerText="🔄 Tentar desenhar de novo";}};img.src=url;}
+function acaoCombate(t){setModo("FAZER");document.getElementById("acaoInput").value=t;enviarAcao();}
+function atualizarHUD(s){if(!s)return;document.getElementById("hud").style.display="block";let hp=s.hp??100,hm=s.hp_max||100,mp=s.mp??50,mm=s.mp_max||50;document.getElementById("hpTxt").innerText=hp+"/"+hm;document.getElementById("hpBar").style.width=Math.max(0,Math.min(100,(hp/hm)*100))+"%";document.getElementById("mpTxt").innerText=mp+"/"+mm;document.getElementById("mpBar").style.width=Math.max(0,Math.min(100,(mp/mm)*100))+"%";document.getElementById("ouroTxt").innerText=s.ouro??0;let it=s.inventario||[];document.getElementById("invCount").innerText=it.length;document.getElementById("invBox").innerHTML=it.length?"<strong>🎒 Mochila:</strong> "+it.join(" • "):"Mochila vazia";}
+function atualizarInimigo(i){let e=document.getElementById("enemyHud"),c=document.getElementById("combatBar");if(i&&i.hp>0){e.style.display="block";c.style.display="flex";document.getElementById("enemyName").innerText=i.nome||"Inimigo";let hm=i.hp_max||i.hp;document.getElementById("enemyHpTxt").innerText=i.hp+"/"+hm;document.getElementById("enemyHpBar").style.width=Math.max(0,Math.min(100,(i.hp/hm)*100))+"%";}else{e.style.display="none";c.style.display="none";}}
+function comprarItem(b,item,preco){let db=getDB(),h=db.historias[db.atual_id];if(!h)return;if((h.status.ouro||0)<preco)return alert("Ouro insuficiente!");h.status.ouro-=preco;h.status.inventario=h.status.inventario||[];h.status.inventario.push(item);saveDB(db);atualizarHUD(h.status);b.disabled=true;b.innerText="✅ Comprado";b.style.background="#16a34a";}
+function mostrarCarregando(a){let c=document.getElementById("chat"),o=document.getElementById("loader");if(o)o.remove();if(a){let d=document.createElement("div");d.id="loader";d.className="loading";d.innerText="O narrador está escrevendo...";c.appendChild(d);c.scrollTop=c.scrollHeight;}}
+function renderizarTurno(t){if(t.status)atualizarHUD(t.status);atualizarInimigo(t.inimigo);let c=document.getElementById("chat"),card=document.createElement("div");card.className="card";let h="";if(t.jogador)h+='<div class="player-msg">'+(t.nome||nomePersonagem)+' '+t.jogador+(t.dado?'<span class="dice-badge">🎲 d20: '+t.dado+'</span>':'')+'</div>';h+='<div class="narrativa">'+t.narrativa+'</div>';if(t.falas_npcs&&t.falas_npcs.length){t.falas_npcs.forEach(f=>{h+='<div style="background:#1e2330; border-left:3px solid #a78bfa; padding:9px 12px; border-radius:6px; margin-top:8px;"><strong style="color:#c4b5fd; display:block;">💬 '+f.npc+'</strong><span>"'+f.fala+'"</span></div>';});}if(t.loja&&t.loja.length){h+='<div style="background:#13161f; border:1px solid #f59e0b; border-radius:8px; padding:10px; margin-top:10px;"><strong style="color:#fbbf24;">🏪 Itens à Venda</strong>';t.loja.forEach(p=>{let sf=p.item.split("'").join("");h+='<div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #262b38; padding:6px 0;"><div><strong>'+p.item+'</strong><div style="font-size:0.85rem; color:#94a3b8;">'+(p.desc||'')+'</div></div><button class="tool-btn" onclick="comprarItem(this,''+sf+'','+p.preco+')">🪙 '+p.preco+' Comprar</button></div>';});h+='</div>';}if(t.imagem){let u="img_"+Math.random().toString(36).substr(2,9);h+='<div style="margin-top:10px;"><button id="btn_'+u+'" class="tool-btn draw-btn" onclick="desenharCena(''+u+'',''+t.imagem+'')">🎨 Desenhar esta cena</button><div id="box_'+u+'" style="display:none;"><img id="'+u+'" class="scene-img" /></div></div>';}card.innerHTML=h;c.appendChild(card);c.scrollTop=c.scrollHeight;let sug=document.getElementById("sugestoes");sug.innerHTML="";(t.sugestoes||[]).forEach(s=>{let b=document.createElement("button");b.className="sug-btn";b.innerText=s;b.onclick=()=>{document.getElementById("acaoInput").value=s;enviarAcao();};sug.appendChild(b);});}
+function sairAtual(){let db=getDB();db.atual_id=null;saveDB(db);document.getElementById("chat").innerHTML="";document.getElementById("sugestoes").innerHTML="";document.getElementById("hud").style.display="none";document.getElementById("chat").style.display="none";document.getElementById("controls").style.display="none";document.getElementById("setup").style.display="block";document.getElementById("headerTitle").innerText="⚔️ FableRPG";carregarEstado();}
+function abrirHist(id){let db=getDB();if(db.historias[id]){db.atual_id=id;saveDB(db);carregarEstado();}}
+function apagarHist(id){if(confirm("Apagar esta história permanentemente?")){let db=getDB();delete db.historias[id];if(db.atual_id===id)db.atual_id=null;saveDB(db);carregarEstado();}}
+function carregarEstado(){let db=getDB(),atual=db.atual_id?db.historias[db.atual_id]:null;if(atual&&atual.turnos&&atual.turnos.length){nomePersonagem=atual.nome||"Você";document.getElementById("headerTitle").innerText="⚔️ "+nomePersonagem;document.getElementById("setup").style.display="none";document.getElementById("chat").style.display="flex";document.getElementById("controls").style.display="flex";document.getElementById("chat").innerHTML="";atual.turnos.forEach(renderizarTurno);}else{document.getElementById("setup").style.display="block";document.getElementById("chat").style.display="none";document.getElementById("controls").style.display="none";document.getElementById("hud").style.display="none";let ids=Object.keys(db.historias);if(ids.length){document.getElementById("salvosBox").style.display="block";let box=document.getElementById("listaSalvos");box.innerHTML="";ids.reverse().forEach(id=>{let x=db.historias[id],div=document.createElement("div");div.className="save-item";div.innerHTML='<div onclick="abrirHist(''+id+'')" style="cursor:pointer; flex:1;"><strong style="color:#38bdf8;">⚔️ '+(x.nome||'Aventureiro')+'</strong> <small style="color:#94a3b8;">('+(x.turnos?x.turnos.length:0)+' turnos)</small><div style="font-size:0.85rem; color:#cbd5e1; margin-top:2px;">'+(x.mundo||'').slice(0,55)+'...</div></div><button class="del-btn" onclick="apagarHist(''+id+'')">🗑️</button>';box.appendChild(div);});}else{document.getElementById("salvosBox").style.display="none";}}}
+async function iniciarJogo(){let mundo=document.getElementById("mundoInput").value.trim(),nome=document.getElementById("nomeInput").value.trim()||"Aventureiro",personalidade=document.getElementById("personalidadeInput").value.trim()||"Corajoso";if(!mundo)return alert("Descreva um mundo ou escolha uma aventura!");nomePersonagem=nome;document.getElementById("headerTitle").innerText="⚔️ "+nome;document.getElementById("setup").style.display="none";document.getElementById("chat").style.display="flex";document.getElementById("controls").style.display="flex";document.getElementById("chat").innerHTML="";mostrarCarregando(true);try{let r=await fetch("/iniciar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mundo,nome,personalidade})});let d=await r.json();mostrarCarregando(false);if(d.erro){alert(d.erro);sairAtual();return;}let hid="hist_"+Date.now(),db=getDB();db.historias[hid]={id:hid,mundo,nome,personalidade,roupas:d.roupas||"Roupas simples de viajante",fama_oculta:d.fama_oculta||"Desconhecido na região",status:d.status,historico:[d.msg_user,d.msg_assistant],turnos:[d]};db.atual_id=hid;saveDB(db);renderizarTurno(d);}catch(e){mostrarCarregando(false);alert("Erro de conexão com o servidor.");sairAtual();}}
+async function enviarAcao(){let i=document.getElementById("acaoInput"),texto=i.value.trim();if(!texto)return;let db=getDB(),h=db.historias[db.atual_id];if(!h)return;i.value="";mostrarCarregando(true);try{let r=await fetch("/jogar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tipo:modo,texto,usar_dado:document.getElementById("usarDado").checked,historia:h})});let d=await r.json();mostrarCarregando(false);if(d.erro)return alert(d.erro);h.status=d.status;if(d.roupas)h.roupas=d.roupas;if(d.fama_oculta)h.fama_oculta=d.fama_oculta;h.historico.push(d.msg_user,d.msg_assistant);h.turnos.push(d);saveDB(db);renderizarTurno(d);}catch(e){mostrarCarregando(false);alert("Erro de conexão.");}}
+async function acaoEspecial(rota){let db=getDB(),h=db.historias[db.atual_id];if(!h)return;if(rota==="/continuar"){mostrarCarregando(true);try{let r=await fetch("/jogar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({continuar:true,historia:h})});let d=await r.json();mostrarCarregando(false);if(d.erro)return alert(d.erro);h.status=d.status;if(d.roupas)h.roupas=d.roupas;if(d.fama_oculta)h.fama_oculta=d.fama_oculta;h.historico.push(d.msg_user,d.msg_assistant);h.turnos.push(d);saveDB(db);renderizarTurno(d);}catch(e){mostrarCarregando(false);alert("Erro de conexão.");}}else if(rota==="/tentar_novamente"){if(h.turnos.length<=1)return alert("Não é possível refazer o turno inicial.");let ult=h.turnos.pop();h.historico=h.historico.slice(0,-2);h.status=h.turnos[h.turnos.length-1].status;saveDB(db);let c=document.getElementById("chat");if(c.lastChild)c.removeChild(c.lastChild);mostrarCarregando(true);try{let m=ult.jogador.match(/^\(([^)]+)\):\s*(.*)$/);let payload=ult.jogador==="[Continuar]"?{continuar:true,historia:h}:{tipo:m?m[1]:"FAZER",texto:m?m[2]:ult.jogador,usar_dado:!!ult.dado,historia:h};let r=await fetch("/jogar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});let d=await r.json();mostrarCarregando(false);if(d.erro)return alert(d.erro);h.status=d.status;if(d.roupas)h.roupas=d.roupas;if(d.fama_oculta)h.fama_oculta=d.fama_oculta;h.historico.push(d.msg_user,d.msg_assistant);h.turnos.push(d);saveDB(db);renderizarTurno(d);}catch(e){mostrarCarregando(false);alert("Erro ao tentar novamente.");}}else if(rota==="/desfazer"){if(h.turnos.length>1){h.turnos.pop();h.historico=h.historico.slice(0,-2);h.status=h.turnos[h.turnos.length-1].status;saveDB(db);document.getElementById("chat").innerHTML="";h.turnos.forEach(renderizarTurno);}}}
+const cvs=document.getElementById("rpgParticles");if(cvs){const ctx=cvs.getContext("2d");let w=cvs.width=innerWidth,h=cvs.height=innerHeight;const pts=Array.from({length:28},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2+0.8,dy:-(Math.random()*0.5+0.2),cor:Math.random()>0.4?"rgba(251,191,36,0.6)":"rgba(167,139,250,0.6)"}));(function loop(){ctx.clearRect(0,0,w,h);pts.forEach(p=>{p.y+=p.dy;if(p.y<0)p.y=h;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.cor;ctx.fill();});requestAnimationFrame(loop);})();}
 initDB().then(carregarEstado);
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}</script>
